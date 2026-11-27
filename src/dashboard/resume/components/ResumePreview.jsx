@@ -1,34 +1,20 @@
-import { ResumeInfoContext } from '@/context/ResumeInfoContext'
-import React, { useContext } from 'react'
-import PersonalDetailPreview from './preview/PersonalDetailPreview'
-import SummeryPreview from './preview/SummeryPreview'
-import ExperiencePreview from './preview/ExperiencePreview'
-import EducationalPreview from './preview/EducationalPreview'
-import SkillsPreview from './preview/SkillsPreview'
+import { ResumeInfoContext } from '@/context/ResumeInfoContext';
+import React, { useContext } from 'react';
+import TemplateOne from './templates/TemplateOne';
+import TemplateTwo from './templates/TemplateTwo';
 
-function ResumePreview() {
+export default function ResumePreview() {
+  const { resumeInfo } = useContext(ResumeInfoContext);
+  const templateId = resumeInfo?.templateId || 1;
+  const Template = templateId === 2 ? TemplateTwo : TemplateOne;
 
-    const { resumeInfo, setResumeInfo } = useContext(ResumeInfoContext)
+  if (!resumeInfo) {
+    return <div className='h-full flex items-center justify-center text-muted-foreground text-sm'>No resume data.</div>;
+  }
 
-    console.log(resumeInfo)
-
-    return (
-        <div className='shadow-lg h-full p-14 border-t-[20px]'
-            style={{
-                borderColor: resumeInfo?.themeColor
-            }}>
-            {/* Personal Detail  */}
-            <PersonalDetailPreview resumeInfo={resumeInfo} />
-            {/* Summery  */}
-            <SummeryPreview resumeInfo={resumeInfo} />
-            {/* Professional Experience  */}
-            {resumeInfo?.Experience?.length > 0 && <ExperiencePreview resumeInfo={resumeInfo} />}
-            {/* Educational  */}
-            {resumeInfo?.Education?.length > 0 && <EducationalPreview resumeInfo={resumeInfo} />}
-            {/* Skilss  */}
-            {resumeInfo?.skills?.length > 0 && <SkillsPreview resumeInfo={resumeInfo} />}
-        </div>
-    )
+  return (
+    <div className='h-full border border-border bg-white overflow-auto'>
+      <Template resumeInfo={resumeInfo} />
+    </div>
+  );
 }
-
-export default ResumePreview

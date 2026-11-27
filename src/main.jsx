@@ -1,49 +1,35 @@
-import React from 'react'
-import ReactDOM from 'react-dom/client'
-import App from './App.jsx'
-import './index.css'
-import { RouterProvider, createBrowserRouter } from 'react-router-dom'
-import SignInPage from './auth/sign-in/index.jsx'
-import Home from './home/index.jsx'
-import Dashboard from './dashboard/index.jsx'
-import { ClerkProvider } from '@clerk/clerk-react'
-import EditResume from './dashboard/resume/[resumeId]/edit/index.jsx'
-import ViewResume from './my-resume/[resumeId]/view/index.jsx'
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App.jsx';
+import './index.css';
+import { RouterProvider, createBrowserRouter } from 'react-router-dom';
+import SignInPage from './auth/sign-in/index.jsx';
+import SignUpPage from './auth/sign-up/index.jsx';
+import { AuthProvider } from './auth/authContext';
+import Home from './pages/Home';
+import Dashboard from './pages/Dashboard';
+import Editor from './pages/Editor';
+import ViewResume from './my-resume/[resumeId]/view/index.jsx';
+import RequireAuth from '@/auth/RequireAuth';
 
-const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
-const router=createBrowserRouter([
+const router = createBrowserRouter([
+  { path: '/', element: <Home /> },
+  { path: '/auth/sign-in', element: <SignInPage /> },
+  { path: '/auth/sign-up', element: <SignUpPage /> },
   {
-    path:'/',
-    element:<Home/>
+    element: <App />,
+    children: [
+      { path: '/dashboard', element: <RequireAuth><Dashboard /></RequireAuth> },
+      { path: '/dashboard/resume/:resumeId/edit', element: <RequireAuth><Editor /></RequireAuth> },
+    ],
   },
-  {
-    element:<App/>,
-    children:[
-      {
-        path:'/dashboard',
-        element:<Dashboard/>
-      },
-      {
-        path:'/dashboard/resume/:resumeId/edit',
-        element:<EditResume/>
-      },
-    ]
-  },
- ,
-  {
-    path:'/auth/sign-in',
-    element:<SignInPage/>
-  },
-  {
-    path:'/my-resume/:resumeId/view',
-    element:<ViewResume/>
-  }
-])
+  { path: '/my-resume/:resumeId/view', element: <RequireAuth><ViewResume /></RequireAuth> },
+]);
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-     <ClerkProvider publishableKey={PUBLISHABLE_KEY}>
+    <AuthProvider>
       <RouterProvider router={router} />
-    </ClerkProvider>
+    </AuthProvider>
   </React.StrictMode>,
-)
+);

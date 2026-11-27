@@ -1,29 +1,38 @@
-import React from 'react'
-import { Button } from '../ui/button'
-import { Link } from 'react-router-dom'
-import { UserButton, useUser } from '@clerk/clerk-react'
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '@/auth/authContext';
+import { Button } from '@/components/ui/button';
 
-function Header() {
-    const { user, isSignedIn } = useUser();
-    return (
-        <div className='p-3 px-5 flex justify-between shadow-md'>
-             <Link to={'/dashboard'}>
-            <img src='/logo.svg' className='cursor-pointer' width={100} height={100} />
+export default function Header() {
+  const { user, logout } = useAuth();
+  return (
+    <div className='flex items-center justify-between px-4 py-3 border-b border-border bg-background'>
+      <Link
+        to={user ? '/dashboard' : '/'}
+        className='flex items-center gap-2 text-decoration-none'
+      >
+        <span className='font-serif font-bold text-xl tracking-tight text-foreground'>
+          RESUME.
+        </span>
+      </Link>
+      <div className='flex items-center gap-3'>
+        {user ? (
+          <>
+            <Link to='/dashboard'>
+              <Button variant='outline' size='sm'>
+                Dashboard
+              </Button>
             </Link>
-            {isSignedIn ?
-                <div className='flex gap-2 items-center'>
-                    <Link to={'/dashboard'}>
-                        <Button variant="outline">Dashboard</Button>
-                    </Link>
-                    <UserButton />
-                </div> :
-                <Link to={'/auth/sign-in'}>
-                    <Button>Get Started</Button>
-                </Link>
-            }
-
-        </div>
-    )
+            <Button onClick={logout} variant='ghost' size='sm'>
+              Sign out
+            </Button>
+          </>
+        ) : (
+          <Link to='/auth/sign-in'>
+            <Button size='sm'>Get started</Button>
+          </Link>
+        )}
+      </div>
+    </div>
+  );
 }
-
-export default Header

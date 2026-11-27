@@ -1,101 +1,78 @@
-import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
-import { ResumeInfoContext } from '@/context/ResumeInfoContext'
-import React, { useContext, useEffect, useState } from 'react'
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { ResumeInfoContext } from '@/context/ResumeInfoContext';
+import React, { useContext, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import GlobalApi from './../../../../../service/GlobalApi';
-import { Brain, LoaderCircle } from 'lucide-react';
+import GlobalApi from '@/service/GlobalApi';
+import { toBackend } from '@/lib/resumeTransforms';
 import { toast } from 'sonner';
-import { AIChatSession } from './../../../../../service/AIModal';
+import { Brain } from 'lucide-react';
 
-const prompt = "Job Title: {jobTitle} , Depends on job title give me list of  summery for 3 experience level, Mid Level and Freasher level in 3 -4 lines in array format, With summery and experience_level Field in JSON Format"
-function Summery({ enabledNext }) {
-    const { resumeInfo, setResumeInfo } = useContext(ResumeInfoContext);
+const hasAI = Boolean(import.meta.env.VITE_GOOGLE_AI_API_KEY);
 
-    console.log(resumeInfo)
+export default function Summery({ enabledNext }) {
+  const { resumeInfo, setResumeInfo } = useContext(ResumeInfoContext);
+  const { resumeId } = useParams();
+  const [summary, setSummary] = useState(resumeInfo?.summary || '');
+  const [loading, setLoading] = useState(false);
 
-    const [summery, setSummery] = useState();
-    const [loading, setLoading] = useState(false);
-    const params = useParams();
-    const [aiGeneratedSummeryList, setAiGenerateSummeryList] = useState();
-    useEffect(() => {
-        summery && setResumeInfo({
-            ...resumeInfo,
-            summery: summery
-        })
-    }, [summery])
+  if (!resumeInfo) return null;
 
-    const GenerateSummeryFromAI = async () => {
-        setLoading(true)
-        const PROMPT = prompt.replace('{jobTitle}', resumeInfo?.jobTitle);
-        console.log(PROMPT);
-        const result = await AIChatSession.sendMessage(PROMPT);
-        console.log(JSON.parse(result.response.text()))
-
-        setAiGenerateSummeryList(JSON.parse(result.response.text()))
-        setLoading(false);
+  const onSave = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      setResumeInfo({ ...resumeInfo, summary });
+      await GlobalApi.UpdateResumeDetail(resumeId, { summary });
+      enabledNext(true);
+      toast('Summary saved');
+    } catch (err) {
+      toast('Failed to save summary');
+    } finally {
+      setLoading(false);
     }
+  };
 
-    const onSave = (e) => {
-        e.preventDefault();
-
-        setLoading(true)
-        const data = {
-            data: {
-                summery: summery
-            }
-        }
-        GlobalApi.UpdateResumeDetail(params?.resumeId, data).then(resp => {
-            console.log(resp);
-            enabledNext(true);
-            setLoading(false);
-            toast("Details updated")
-        }, (error) => {
-            setLoading(false);
-        })
+  const generateFromAI = async () => {
+    if (!hasAI) {
+      toast('AI summary requires a Google AI API key');
+      return;
     }
-    return (
-        <div>
-            <div className='p-5 shadow-lg rounded-lg border-t-primary border-t-4 mt-10'>
-                <h2 className='font-bold text-lg'>Summery</h2>
-                <p>Add Summery for your job title</p>
+    setLoading(true);
+    try {
+      const { AIChatSession } = await import('@/service/AIModal');
+      const PROMPT = `Job Title: ${resumeInfo.jobTitle}. Give me 3 short professional resume summaries (mid level and fresher) as a JSON array with summary and experience_level fields.`;
+      const result = await AIChatSession.sendMessage(PROMPT);
+      const list = JSON.parse(result.response.text());
+      const first = list?.[0]?.summary;
+      if (first) setSummary(first);
+    } catch (err) {
+      toast('AI generation failed');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-                <form className='mt-7' onSubmit={onSave}>
-                    <div className='flex justify-between items-end'>
-                        <label>Add Summery</label>
-                        <Button variant="outline" onClick={() => GenerateSummeryFromAI()}
-                            type="button" size="sm" className="border-primary text-primary flex gap-2">
-                            <Brain className='h-4 w-4' />  Generate from AI</Button>
-                    </div>
-                    <Textarea className="mt-5" required
-                        value={summery}
-                        defaultValue={summery ? summery : resumeInfo?.summery}
-                        onChange={(e) => setSummery(e.target.value)}
-                    />
-                    <div className='mt-2 flex justify-end'>
-                        <Button type="submit"
-                            disabled={loading}>
-                            {loading ? <LoaderCircle className='animate-spin' /> : 'Save'}
-                        </Button>
-                    </div>
-                </form>
-            </div>
-
-
-            {aiGeneratedSummeryList && <div className='my-5'>
-                <h2 className='font-bold text-lg'>Suggestions</h2>
-                {aiGeneratedSummeryList?.map((item, index) => (
-                    <div key={index}
-                        onClick={() => setSummery(item?.summary)}
-                        className='p-5 shadow-lg my-4 rounded-lg cursor-pointer'>
-                        <h2 className='font-bold my-1 text-primary'>Level: {item?.experience_level}</h2>
-                        <p>{item?.summary}</p>
-                    </div>
-                ))}
-            </div>}
-
+  return (
+    <div className='p-5 shadow-lg rounded-lg border-t-4 border-primary mt-10'>
+      <h2 className='font-serif font-bold text-lg text-foreground mb-1'>Summary</h2>
+      <p className='text-muted-foreground text-sm mb-6'>A short professional summary for your job title.</p>
+      <form onSubmit={onSave} className='mt-4'>
+        <div className='flex justify-between items-end mb-4'>
+          <label className='text-sm text-foreground'>Add summary</label>
+          {hasAI && (
+            <Button variant='outline' onClick={generateFromAI} type='button' size='sm' className='border-primary text-primary flex gap-2' disabled={loading}>
+              <Brain className='h-4 w-4' /> Generate from AI
+            </Button>
+          )}
         </div>
-    )
+        <Textarea className='mt-4' required value={summary} onChange={(e) => setSummary(e.target.value)} />
+        <div className='mt-4 flex justify-end'>
+          <Button type='submit' disabled={loading}>
+            {loading ? 'Saving…' : 'Save'}
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
 }
-
-export default Summery

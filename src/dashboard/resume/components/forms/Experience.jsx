@@ -1,167 +1,152 @@
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import React, { useContext, useEffect, useState } from 'react'
-import RichTextEditor from '../RichTextEditor'
-import { ResumeInfoContext } from '@/context/ResumeInfoContext'
-import { useParams } from 'react-router-dom'
-import GlobalApi from './../../../../../service/GlobalApi'
-import { toast } from 'sonner'
-import { LoaderCircle } from 'lucide-react'
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { ResumeInfoContext } from '@/context/ResumeInfoContext';
+import { LoaderCircle } from 'lucide-react';
+import React, { useContext, useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
+import GlobalApi from '@/service/GlobalApi';
+import { experienceToBackend } from '@/lib/resumeTransforms';
+import { toast } from 'sonner';
+import RichTextEditor from '../RichTextEditor';
 
-const formField = {
-    title: '',
-    companyName: '',
-    city: '',
-    state: '',
-    startDate: '',
-    endDate: '',
-    workSummery: '',
+const blankEntry = () => ({
+  title: '',
+  companyName: '',
+  city: '',
+  state: '',
+  startDate: '',
+  endDate: '',
+  currentlyWorking: false,
+  workSummery: '',
+});
 
-}
-function Experience() {
-    const [experinceList, setExperinceList] = useState([]);
-    const { resumeInfo, setResumeInfo } = useContext(ResumeInfoContext);
-    const params = useParams();
-    const [loading, setLoading] = useState(false);
+export default function Experience() {
+  const { resumeInfo, setResumeInfo } = useContext(ResumeInfoContext);
+  const { resumeId } = useParams();
+  const [entries, setEntries] = useState([]);
+  const [deletedIds, setDeletedIds] = useState([]);
+  const [loading, setLoading] = useState(false);
 
-    useEffect(() => {
-        resumeInfo?.Experience.length > 0 && setExperinceList(resumeInfo?.Experience)
+  useEffect(() => {
+    if (resumeInfo?.Experience) setEntries(resumeInfo.Experience);
+  }, [resumeInfo]);
 
-    }, [])
+  const handleChange = (index, field, value) => {
+    const next = entries.slice();
+    next[index] = { ...next[index], [field]: value };
+    setEntries(next);
+  };
 
-    const handleChange = (index, event) => {
-        const newEntries = experinceList.slice();
-        const { name, value } = event.target;
-        newEntries[index][name] = value;
-        console.log(newEntries)
-        setExperinceList(newEntries);
-    }
+  const addEntry = () => setEntries([...entries, blankEntry()]);
 
-    const AddNewExperience = () => {
+  const removeEntry = (index) => {
+    const entry = entries[index];
+    const next = entries.filter((_, i) => i !== index);
+    setEntries(next);
+    if (entry && entry.id) setDeletedIds([...deletedIds, entry.id]);
+  };
 
-        setExperinceList([...experinceList, {
-            title: '',
-            companyName: '',
-            city: '',
-            state: '',
-            startDate: '',
-            endDate: '',
-            workSummery: '',
-        }])
-    }
+  const toggleWorking = (index) => {
+    const next = entries.slice();
+    next[index] = { ...next[index], currentlyWorking: !next[index].currentlyWorking };
+    setEntries(next);
+  };
 
-    const RemoveExperience = () => {
-        setExperinceList(experinceList => experinceList.slice(0, -1))
-    }
-
-    const handleRichTextEditor = (e, name, index) => {
-        const newEntries = experinceList.slice();
-        newEntries[index][name] = e.target.value;
-
-        setExperinceList(newEntries);
-    }
-
-    useEffect(() => {
-        setResumeInfo({
-            ...resumeInfo,
-            Experience: experinceList
-        });
-
-    }, [experinceList]);
-
-
-    const onSave = () => {
-        setLoading(true)
-        const data = {
-            data: {
-                Experience: experinceList.map(({ id, ...rest }) => rest)
-            }
+  const onSave = async () => {
+    setLoading(true);
+    try {
+      // Delete removed entries.
+      await Promise.all(deletedIds.map((id) => GlobalApi.DeleteExperience(id)));
+      // Upsert remaining entries.
+      for (const entry of entries) {
+        const payload = experienceToBackend([entry])[0];
+        if (entry.id) {
+          await GlobalApi.UpdateExperience(entry.id, payload);
+        } else {
+          const resp = await GlobalApi.CreateExperience(resumeId, payload);
+          const created = resp.data.experience || resp.data;
+          // Stamp the backend id so subsequent saves update instead of create.
+          const idx = entries.findIndex((e) => !e.id && e.title === entry.title && e.companyName === entry.companyName);
+          if (idx !== -1) {
+            const updated = entries.slice();
+            updated[idx] = { ...updated[idx], id: created.id };
+            setEntries(updated);
+            setResumeInfo({ ...resumeInfo, Experience: updated });
+          }
         }
-
-        console.log(experinceList)
-
-        GlobalApi.UpdateResumeDetail(params?.resumeId, data).then(res => {
-            console.log(res);
-            setLoading(false);
-            toast('Details updated !')
-        }, (error) => {
-            setLoading(false);
-        })
-
+      }
+      setResumeInfo({ ...resumeInfo, Experience: entries });
+      setDeletedIds([]);
+      toast('Experience saved');
+    } catch (err) {
+      toast('Failed to save experience');
+    } finally {
+      setLoading(false);
     }
-    return (
-        <div>
-            <div className='p-5 shadow-lg rounded-lg border-t-primary border-t-4 mt-10'>
-                <h2 className='font-bold text-lg'>Professional Experience</h2>
-                <p>Add Your previous Job experience</p>
-                <div>
-                    {experinceList.map((item, index) => (
-                        <div key={index}>
-                            <div className='grid grid-cols-2 gap-3 border p-3 my-5 rounded-lg'>
-                                <div>
-                                    <label className='text-xs'>Position Title</label>
-                                    <Input name="title"
-                                        onChange={(event) => handleChange(index, event)}
-                                        defaultValue={item?.title}
-                                    />
-                                </div>
-                                <div>
-                                    <label className='text-xs'>Company Name</label>
-                                    <Input name="companyName"
-                                        onChange={(event) => handleChange(index, event)}
-                                        defaultValue={item?.companyName} />
-                                </div>
-                                <div>
-                                    <label className='text-xs'>City</label>
-                                    <Input name="city"
-                                        onChange={(event) => handleChange(index, event)}
-                                        defaultValue={item?.city} />
-                                </div>
-                                <div>
-                                    <label className='text-xs'>State</label>
-                                    <Input name="state"
-                                        onChange={(event) => handleChange(index, event)}
-                                        defaultValue={item?.state}
-                                    />
-                                </div>
-                                <div>
-                                    <label className='text-xs'>Start Date</label>
-                                    <Input type="date"
-                                        name="startDate"
-                                        onChange={(event) => handleChange(index, event)}
-                                        defaultValue={item?.startDate} />
-                                </div>
-                                <div>
-                                    <label className='text-xs'>End Date</label>
-                                    <Input type="date" name="endDate"
-                                        onChange={(event) => handleChange(index, event)}
-                                        defaultValue={item?.endDate}
-                                    />
-                                </div>
-                                <div className='col-span-2'>
-                                    {/* Work Summery  */}
-                                    <RichTextEditor
-                                        index={index}
-                                        defaultValue={item?.workSummery}
-                                        onRichTextEditorChange={(event) => handleRichTextEditor(event, 'workSummery', index)} />
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-                <div className='flex justify-between'>
-                    <div className='flex gap-2'>
-                        <Button variant="outline" onClick={AddNewExperience} className="text-primary"> + Add More Experience</Button>
-                        <Button variant="outline" onClick={RemoveExperience} className="text-primary"> - Remove</Button>
+  };
 
-                    </div>
-                    <Button disabled={loading} onClick={() => onSave()}>
-                        {loading ? <LoaderCircle className='animate-spin' /> : 'Save'}
-                    </Button>
-                </div>
+  return (
+    <div className='p-5 shadow-lg rounded-lg border-t-4 border-primary mt-10'>
+      <h2 className='font-serif font-bold text-lg text-foreground mb-1'>Professional experience</h2>
+      <p className='text-muted-foreground text-sm mb-6'>Add your work history.</p>
+      <div>
+        {entries.map((entry, index) => (
+          <div key={entry.id ?? index} className='grid grid-cols-2 gap-3 border p-3 my-4 rounded-lg'>
+            <div>
+              <label className='text-xs text-foreground block mb-1'>Position title</label>
+              <Input name='title' defaultValue={entry.title} onChange={(e) => handleChange(index, 'title', e.target.value)} />
             </div>
+            <div>
+              <label className='text-xs text-foreground block mb-1'>Company</label>
+              <Input name='companyName' defaultValue={entry.companyName} onChange={(e) => handleChange(index, 'companyName', e.target.value)} />
+            </div>
+            <div>
+              <label className='text-xs text-foreground block mb-1'>City</label>
+              <Input defaultValue={entry.city} onChange={(e) => handleChange(index, 'city', e.target.value)} />
+            </div>
+            <div>
+              <label className='text-xs text-foreground block mb-1'>State</label>
+              <Input defaultValue={entry.state} onChange={(e) => handleChange(index, 'state', e.target.value)} />
+            </div>
+            <div>
+              <label className='text-xs text-foreground block mb-1'>Start date</label>
+              <Input type='date' defaultValue={entry.startDate} onChange={(e) => handleChange(index, 'startDate', e.target.value)} />
+            </div>
+            <div>
+              <label className='text-xs text-foreground block mb-1'>End date</label>
+              <Input type='date' defaultValue={entry.endDate} onChange={(e) => handleChange(index, 'endDate', e.target.value)} />
+            </div>
+            <div className='col-span-2 flex items-end gap-2'>
+              <label className='text-xs text-foreground mb-2'>Currently working here</label>
+              <button type='button' onClick={() => toggleWorking(index)} className={`rounded border p-1 text-xs ${entry.currentlyWorking ? 'bg-primary text-white border-primary' : ''}`}>
+                {entry.currentlyWorking ? 'Yes' : 'No'}
+              </button>
+            </div>
+            <div className='col-span-2'>
+              <label className='text-xs text-foreground block mb-1'>Work summary</label>
+              <RichTextEditor
+                index={index}
+                defaultValue={entry.workSummery}
+                onRichTextEditorChange={(v) => handleChange(index, 'workSummery', v)}
+              />
+            </div>
+            <div className='col-span-2'>
+              <button type='button' onClick={() => removeEntry(index)} className='text-xs text-destructive underline underline-offset-4'>Remove</button>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className='flex justify-between mt-6'>
+        <div className='flex gap-2'>
+          <Button variant='outline' onClick={addEntry} className='text-primary'>+ Add experience</Button>
+          <Button variant='outline' onClick={() => setEntries(entries.slice(0, -1))} className='text-primary' disabled={entries.length === 0}>
+            &ndash; Remove last
+          </Button>
         </div>
-    )
+        <Button onClick={onSave} disabled={loading}>
+          {loading ? <LoaderCircle className='mr-2 animate-spin' /> : 'Save'}
+        </Button>
+      </div>
+    </div>
+  );
 }
-
-export default Experience

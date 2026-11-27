@@ -1,106 +1,105 @@
-import { Input } from '@/components/ui/input'
-import React, { useContext, useEffect, useState } from 'react'
-import { Rating } from '@smastrom/react-rating'
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { ResumeInfoContext } from '@/context/ResumeInfoContext';
+import { LoaderCircle } from 'lucide-react';
+import React, { useContext, useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
+import GlobalApi from '@/service/GlobalApi';
+import { skillsToBackend } from '@/lib/resumeTransforms';
+import { toast } from 'sonner';
+import { Rating } from '@smastrom/react-rating';
+import '@smastrom/react-rating/style.css';
 
-import '@smastrom/react-rating/style.css'
-import { Button } from '@/components/ui/button'
-import { LoaderCircle } from 'lucide-react'
-import { ResumeInfoContext } from '@/context/ResumeInfoContext'
-import GlobalApi from './../../../../../service/GlobalApi'
-import { useParams } from 'react-router-dom'
-import { toast } from 'sonner'
-function Skills() {
+const blankEntry = () => ({ name: '', rating: 0 });
 
-    const [skillsList, setSkillsList] = useState([{
-        name: '',
-        rating: 0
-    }])
-    const { resumeId } = useParams();
+export default function Skills() {
+  const { resumeInfo, setResumeInfo } = useContext(ResumeInfoContext);
+  const { resumeId } = useParams();
+  const [entries, setEntries] = useState([blankEntry()]);
+  const [deletedIds, setDeletedIds] = useState([]);
+  const [loading, setLoading] = useState(false);
 
-    const [loading, setLoading] = useState(false);
-    const { resumeInfo, setResumeInfo } = useContext(ResumeInfoContext);
+  useEffect(() => {
+    if (resumeInfo?.skills) setEntries(resumeInfo.skills);
+  }, [resumeInfo]);
 
-    console.log(resumeInfo)
+  const handleChange = (index, field, value) => {
+    const next = entries.slice();
+    next[index] = { ...next[index], [field]: value };
+    setEntries(next);
+  };
 
-    useEffect(() => {
-        Array.isArray(resumeInfo) && setSkillsList(resumeInfo?.skills)
-    }, [])
+  const addEntry = () => setEntries([...entries, blankEntry()]);
 
-    const handleChange = (index, name, value) => {
-        const newEntries = skillsList.slice();
+  const removeEntry = (index) => {
+    const entry = entries[index];
+    const next = entries.filter((_, i) => i !== index);
+    setEntries(next);
+    if (entry && entry.id) setDeletedIds([...deletedIds, entry.id]);
+    if (next.length === 0) setEntries([blankEntry()]);
+  };
 
-        newEntries[index][name] = value;
-        setSkillsList(newEntries);
-    }
-
-    const AddNewSkills = () => {
-        setSkillsList([...skillsList, {
-            name: '',
-            rating: 0
-        }])
-    }
-    const RemoveSkills = () => {
-        setSkillsList(skillsList => skillsList.slice(0, -1))
-    }
-
-    const onSave = () => {
-
-        setLoading(true);
-        const data = {
-            data: {
-                skills: skillsList.map(({ id, ...rest }) => rest)
-            }
+  const onSave = async () => {
+    setLoading(true);
+    try {
+      await Promise.all(deletedIds.map((id) => GlobalApi.DeleteSkill(id)));
+      for (const entry of entries) {
+        const payload = skillsToBackend([entry])[0];
+        if (entry.id) {
+          await GlobalApi.UpdateSkill(entry.id, payload);
+        } else {
+          const resp = await GlobalApi.CreateSkill(resumeId, payload);
+          const created = resp.data.skills || resp.data;
+          const idx = entries.findIndex((e) => !e.id && e.name === entry.name);
+          if (idx !== -1) {
+            const updated = entries.slice();
+            updated[idx] = { ...updated[idx], id: created.id };
+            setEntries(updated);
+          }
         }
-
-        GlobalApi.UpdateResumeDetail(resumeId, data)
-            .then(resp => {
-                console.log(resp);
-                setLoading(false);
-                toast('Details updated !')
-            }, (error) => {
-                setLoading(false);
-                toast('Server Error, Try again!')
-            })
+      }
+      setResumeInfo({ ...resumeInfo, skills: entries });
+      setDeletedIds([]);
+      toast('Skills saved');
+    } catch (err) {
+      toast('Failed to save skills');
+    } finally {
+      setLoading(false);
     }
+  };
 
-    useEffect(() => {
-        setResumeInfo({
-            ...resumeInfo,
-            skills: skillsList
-        })
-    }, [skillsList])
-    return (
-        <div className='p-5 shadow-lg rounded-lg border-t-primary border-t-4 mt-10'>
-            <h2 className='font-bold text-lg'>Skills</h2>
-            <p>Add Your top professional key skills</p>
-
-            <div>
-                {skillsList.map((item, index) => (
-                    <div className='flex justify-between mb-2 border rounded-lg p-3 '>
-                        <div>
-                            <label className='text-xs'>Name</label>
-                            <Input className="w-full"
-                                defaultValue={item.name}
-                                onChange={(e) => handleChange(index, 'name', e.target.value)} />
-                        </div>
-                        <Rating style={{ maxWidth: 120 }} value={item.rating}
-                            onChange={(v) => handleChange(index, 'rating', v)} />
-
-                    </div>
-                ))}
-            </div>
-            <div className='flex justify-between'>
-                <div className='flex gap-2'>
-                    <Button variant="outline" onClick={AddNewSkills} className="text-primary"> + Add More Skill</Button>
-                    <Button variant="outline" onClick={RemoveSkills} className="text-primary"> - Remove</Button>
-
-                </div>
-                <Button disabled={loading} onClick={() => onSave()}>
-                    {loading ? <LoaderCircle className='animate-spin' /> : 'Save'}
-                </Button>
-            </div>
+  return (
+    <div className='p-5 shadow-lg rounded-lg border-t-4 border-primary mt-10'>
+      <h2 className='font-serif font-bold text-lg text-foreground mb-1'>Skills</h2>
+      <p className='text-muted-foreground text-sm mb-6'>Add your key professional skills.</p>
+      <div>
+        {entries.map((entry, index) => (
+          <div key={entry.id ?? index} className='flex justify-between items-center border p-3 my-2 rounded-lg'>
+            <Input
+              className='w-full max-w-[200px]'
+              defaultValue={entry.name}
+              onChange={(e) => handleChange(index, 'name', e.target.value)}
+            />
+            <Rating
+              style={{ maxWidth: 120 }}
+              value={entry.rating}
+              onChange={(v) => handleChange(index, 'rating', v)}
+            />
+            <button type='button' onClick={() => removeEntry(index)} className='text-xs text-destructive underline underline-offset-4'>Remove</button>
+          </div>
+        ))}
+      </div>
+      <div className='flex justify-between mt-6'>
+        <div className='flex gap-2'>
+          <Button variant='outline' onClick={addEntry} className='text-primary'>+ Add skill</Button>
+          <Button variant='outline' onClick={() => setEntries(entries.slice(0, -1))} className='text-primary' disabled={entries.length <= 1}>
+            &ndash; Remove last
+          </Button>
         </div>
-    )
+        <Button onClick={onSave} disabled={loading}>
+          {loading ? <LoaderCircle className='mr-2 animate-spin' /> : 'Save'}
+        </Button>
+      </div>
+    </div>
+  );
 }
-
-export default Skills
