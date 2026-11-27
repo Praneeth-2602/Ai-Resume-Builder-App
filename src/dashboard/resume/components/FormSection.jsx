@@ -1,50 +1,62 @@
-import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Home } from 'lucide-react';
 import React, { useState } from 'react';
-import { Button } from '@/components/ui/button';
 import PersonalDetail from './forms/PersonalDetail';
 import Summery from './forms/Summery';
 import Experience from './forms/Experience';
 import Education from './forms/Education';
 import Skills from './forms/Skills';
 import ThemeColor from './ThemeColor';
+import AgentsPanel from './AgentsPanel';
+import { Button } from '@/components/ui/button';
 
-const sectionLabels = {
-  1: 'Personal detail',
-  2: 'Summary',
-  3: 'Experience',
-  4: 'Education',
-  5: 'Skills',
-};
+const sections = [
+  { id: 1, label: 'Personal' },
+  { id: 2, label: 'Summary' },
+  { id: 3, label: 'Experience' },
+  { id: 4, label: 'Education' },
+  { id: 5, label: 'Skills' },
+  { id: 6, label: 'Agents' },
+];
 
 export default function FormSection() {
   const [active, setActive] = useState(1);
+
   return (
-    <div className='space-y-6'>
-      <div className='flex items-center justify-between mb-2'>
-        <Link to='/dashboard'>
-          <Button size='sm' variant='outline'><Home /></Button>
-        </Link>
+    <div className='space-y-5'>
+      <div className='flex items-start justify-between gap-3'>
+        <p className='max-w-sm text-sm text-muted-foreground leading-relaxed'>
+          Edits show in the preview. Save a section to keep it on your account.
+        </p>
         <ThemeColor />
       </div>
-      <div className='flex items-center gap-2 text-xs text-muted-foreground mb-4'>
-        {active > 1 && (
-          <Button variant='ghost' size='sm' onClick={() => setActive(active - 1)}>
-            <ArrowLeft className='mr-1' /> Previous
-          </Button>
-        )}
-        <span className='font-serif font-medium text-foreground'>{sectionLabels[active]}</span>
-        {active < 5 && (
-          <Button variant='ghost' size='sm' onClick={() => setActive(active + 1)}>
-            Next <ArrowRight className='ml-1' />
-          </Button>
-        )}
-      </div>
-      {active === 1 && <PersonalDetail enabledNext={() => {}} />}
-      {active === 2 && <Summery enabledNext={() => {}} />}
+      <nav aria-label='Resume sections' className='flex flex-wrap gap-x-4 gap-y-2 border-b border-border'>
+        {sections.map((section) => (
+          <button
+            key={section.id}
+            type='button'
+            onClick={() => setActive(section.id)}
+            aria-current={active === section.id ? 'page' : undefined}
+            className={active === section.id
+              ? 'border-b-2 border-primary pb-2 text-sm text-foreground'
+              : 'pb-2 text-sm text-muted-foreground hover:text-foreground'}
+          >
+            {section.label}
+          </button>
+        ))}
+      </nav>
+      {active === 1 && <PersonalDetail />}
+      {active === 2 && <Summery />}
       {active === 3 && <Experience />}
       {active === 4 && <Education />}
       {active === 5 && <Skills />}
+      {active === 6 && <AgentsPanel />}
+      <div className='flex justify-between'>
+        <Button type='button' variant='ghost' disabled={active === 1} onClick={() => setActive((value) => value - 1)}>
+          Previous
+        </Button>
+        <Button type='button' variant='ghost' disabled={active === sections.length} onClick={() => setActive((value) => value + 1)}>
+          Next
+        </Button>
+      </div>
     </div>
   );
 }

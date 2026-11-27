@@ -35,6 +35,14 @@ const CreateSkill = (resumeId, data) => axiosClient.post(`/skills/${resumeId}`, 
 const UpdateSkill = (id, data) => axiosClient.put(`/skills/${id}`, data);
 const DeleteSkill = (id) => axiosClient.delete(`/skills/${id}`);
 
+// AI Agents
+const AiReview = (data) => axiosClient.post('/ai-agents/review', data);
+const AiTailor = (data) => axiosClient.post('/ai-agents/tailor', data);
+const AiEnhance = (data) => axiosClient.post('/ai-agents/enhance', data);
+const GetAiSuggestions = (resumeId) => axiosClient.post('/ai-agents/suggestions', { resume_id: resumeId });
+const ApplyAiSuggestion = (id) => axiosClient.post(`/ai-agents/suggestions/${id}/apply`);
+const RejectAiSuggestion = (id) => axiosClient.post(`/ai-agents/suggestions/${id}/reject`);
+
 export default {
   CreateNewResume,
   GetUserResumes,
@@ -50,4 +58,10 @@ export default {
   CreateSkill,
   UpdateSkill,
   DeleteSkill,
+  AiReview,
+  AiTailor,
+  AiEnhance,
+  GetAiSuggestions,
+  ApplyAiSuggestion,
+  RejectAiSuggestion,
 };

@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/auth/authContext';
 import { Button } from '@/components/ui/button';
@@ -6,33 +5,31 @@ import { Button } from '@/components/ui/button';
 export default function Header() {
   const { user, logout } = useAuth();
   return (
-    <div className='flex items-center justify-between px-4 py-3 border-b border-border bg-background'>
-      <Link
-        to={user ? '/dashboard' : '/'}
-        className='flex items-center gap-2 text-decoration-none'
-      >
-        <span className='font-serif font-bold text-xl tracking-tight text-foreground'>
-          RESUME.
-        </span>
+    <header className='flex items-center justify-between gap-4 border-b border-border bg-background px-5 py-3 md:px-8'>
+      <Link to={user ? '/dashboard' : '/'} className='font-serif text-2xl leading-none text-foreground'>
+        Resume desk
       </Link>
-      <div className='flex items-center gap-3'>
+      <nav className='flex items-center gap-2' aria-label='Account'>
         {user ? (
           <>
-            <Link to='/dashboard'>
-              <Button variant='outline' size='sm'>
-                Dashboard
-              </Button>
-            </Link>
-            <Button onClick={logout} variant='ghost' size='sm'>
+            <Button asChild variant='outline' size='sm'>
+              <Link to='/dashboard'>Resumes</Link>
+            </Button>
+            <Button onClick={logout} variant='ghost' size='sm' type='button'>
               Sign out
             </Button>
           </>
         ) : (
-          <Link to='/auth/sign-in'>
-            <Button size='sm'>Get started</Button>
-          </Link>
+          <>
+            <Button asChild variant='ghost' size='sm'>
+              <Link to='/auth/sign-in'>Sign in</Link>
+            </Button>
+            <Button asChild size='sm'>
+              <Link to='/auth/sign-up'>Start a resume</Link>
+            </Button>
+          </>
         )}
-      </div>
-    </div>
+      </nav>
+    </header>
   );
 }

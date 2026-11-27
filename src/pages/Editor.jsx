@@ -5,6 +5,7 @@ import GlobalApi from '@/service/GlobalApi';
 import { fromBackend } from '@/lib/resumeTransforms';
 import { Button } from '@/components/ui/button';
 import FormSection from '@/dashboard/resume/components/FormSection';
+import AiAgentPanel from '@/dashboard/resume/components/AiAgentPanel';
 import ResumePreview from '@/dashboard/resume/components/ResumePreview';
 import { toast } from 'sonner';
 
@@ -47,6 +48,7 @@ export default function Editor() {
           <span className='text-xs font-medium text-muted-foreground uppercase tracking-wider'>Editor</span>
         </div>
         <FormSection />
+        <AiAgentPanel resumeId={resumeId} />
       </aside>
 
       <section className='md:col-span-7 space-y-4'>
