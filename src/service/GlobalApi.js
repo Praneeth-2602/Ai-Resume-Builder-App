@@ -13,6 +13,23 @@ axiosClient.interceptors.request.use((config) => {
   return config;
 });
 
+axiosClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const message = error.response?.data?.error
+      || error.response?.data?.errors?.[0]?.msg
+      || error.message;
+    error.message = message;
+    if (error.response?.status === 401 && !String(error.config?.url || '').includes('/auth/')) {
+      localStorage.removeItem('resume_builder_token');
+      if (!window.location.pathname.startsWith('/auth')) {
+        window.location.assign('/auth/sign-in');
+      }
+    }
+    return Promise.reject(error);
+  },
+);
+
 // Resumes
 const CreateNewResume = (data) => axiosClient.post('/resumes', data);
 const GetUserResumes = () => axiosClient.get('/resumes');
@@ -39,6 +56,7 @@ const DeleteSkill = (id) => axiosClient.delete(`/skills/${id}`);
 const AiReview = (data) => axiosClient.post('/ai-agents/review', data);
 const AiTailor = (data) => axiosClient.post('/ai-agents/tailor', data);
 const AiEnhance = (data) => axiosClient.post('/ai-agents/enhance', data);
+const AiCompletion = (data) => axiosClient.post('/ai-agents/completion', data);
 const GetAiSuggestions = (resumeId) => axiosClient.post('/ai-agents/suggestions', { resume_id: resumeId });
 const ApplyAiSuggestion = (id) => axiosClient.post(`/ai-agents/suggestions/${id}/apply`);
 const RejectAiSuggestion = (id) => axiosClient.post(`/ai-agents/suggestions/${id}/reject`);
@@ -61,6 +79,7 @@ export default {
   AiReview,
   AiTailor,
   AiEnhance,
+  AiCompletion,
   GetAiSuggestions,
   ApplyAiSuggestion,
   RejectAiSuggestion,

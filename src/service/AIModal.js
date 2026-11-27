@@ -1,14 +1,8 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
-
-const API_KEY = import.meta.env?.VITE_GOOGLE_AI_API_KEY;
-const MODEL_NAME = import.meta.env?.VITE_GOOGLE_AI_MODEL || 'gemini-1.5-flash';
-
-export const hasAI = Boolean(API_KEY);
-
-const genAI = API_KEY ? new GoogleGenerativeAI(API_KEY) : null;
-const model = genAI ? genAI.getGenerativeModel({ model: MODEL_NAME }) : null;
+import GlobalApi from './GlobalApi';
 
 const JSON_ONLY = 'Reply with JSON only. No markdown fences and no commentary.';
+
+export const hasAI = false; // API key is server-side only — never exposed to the browser
 
 export function parseModelJson(text) {
   if (typeof text !== 'string' || !text.trim()) {
@@ -60,13 +54,8 @@ export function resumeBrief(info) {
 }
 
 async function ask(prompt) {
-  if (!model) {
-    throw new Error('Add VITE_GOOGLE_AI_API_KEY to use the agents');
-  }
-  const result = await model.generateContent(prompt);
-  const text = result?.response?.text?.();
-  if (!text) throw new Error('The agent returned an empty response');
-  return text;
+  const resp = await GlobalApi.AiCompletion({ prompt });
+  return resp.data.text;
 }
 
 export async function reviewResume(resume) {
