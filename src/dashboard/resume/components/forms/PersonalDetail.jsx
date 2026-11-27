@@ -17,7 +17,7 @@ export default function PersonalDetail({ enabledNext }) {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setResumeInfo({ ...resumeInfo, [name]: value });
+    setResumeInfo((prev) => ({ ...prev, [name]: value }));
   };
 
   const onSave = async (e) => {
@@ -25,7 +25,6 @@ export default function PersonalDetail({ enabledNext }) {
     setLoading(true);
     try {
       await GlobalApi.UpdateResumeDetail(resumeId, toBackend(resumeInfo));
-      enabledNext(true);
       toast('Details updated');
     } catch (err) {
       toast('Failed to save details');
@@ -41,27 +40,27 @@ export default function PersonalDetail({ enabledNext }) {
       <form onSubmit={onSave} id='save-form' className='grid grid-cols-2 mt-4 gap-4'>
         <div className='col-span-2 sm:col-span-1'>
           <label className='text-sm text-foreground block mb-1'>First name</label>
-          <Input name='firstName' defaultValue={resumeInfo.firstName} required onChange={handleInputChange} />
+          <Input name='firstName' value={resumeInfo.firstName || ''} required onChange={handleInputChange} />
         </div>
         <div className='col-span-2 sm:col-span-1'>
           <label className='text-sm text-foreground block mb-1'>Last name</label>
-          <Input name='lastName' defaultValue={resumeInfo.lastName} required onChange={handleInputChange} />
+          <Input name='lastName' value={resumeInfo.lastName || ''} required onChange={handleInputChange} />
         </div>
         <div className='col-span-2'>
           <label className='text-sm text-foreground block mb-1'>Job title</label>
-          <Input name='jobTitle' defaultValue={resumeInfo.jobTitle} required onChange={handleInputChange} />
+          <Input name='jobTitle' value={resumeInfo.jobTitle || ''} required onChange={handleInputChange} />
         </div>
         <div className='col-span-2'>
           <label className='text-sm text-foreground block mb-1'>Address</label>
-          <Input name='address' defaultValue={resumeInfo.address} onChange={handleInputChange} />
+          <Input name='address' value={resumeInfo.address || ''} onChange={handleInputChange} />
         </div>
         <div className='col-span-2 sm:col-span-1'>
           <label className='text-sm text-foreground block mb-1'>Phone</label>
-          <Input name='phone' defaultValue={resumeInfo.phone} onChange={handleInputChange} />
+          <Input name='phone' value={resumeInfo.phone || ''} onChange={handleInputChange} />
         </div>
         <div className='col-span-2 sm:col-span-1'>
           <label className='text-sm text-foreground block mb-1'>Email</label>
-          <Input name='email' type='email' defaultValue={resumeInfo.email} onChange={handleInputChange} />
+          <Input name='email' type='email' value={resumeInfo.email || ''} onChange={handleInputChange} />
         </div>
       </form>
       <div className='mt-6 flex justify-end'>
