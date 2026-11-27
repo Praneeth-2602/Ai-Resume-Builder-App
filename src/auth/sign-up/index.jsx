@@ -1,7 +1,8 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/auth/authContext';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import Header from '@/components/custom/Header';
 import React, { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -28,7 +29,9 @@ export default function SignUpPage() {
   };
 
   return (
-    <div className='flex min-h-[calc(100vh-64px)] items-center justify-center bg-secondary px-4'>
+    <>
+    <Header />
+    <div className='flex min-h-[calc(100vh-64px)] items-center justify-center bg-background px-4'>
       <div className='w-full max-w-md space-y-6'>
         <div>
           <h1 className='font-serif font-bold text-3xl text-foreground'>Create an account</h1>
@@ -71,11 +74,12 @@ export default function SignUpPage() {
         </form>
         <p className='text-sm text-muted-foreground text-center'>
           Already have an account?{' '}
-          <a href='/auth/sign-in' className='text-primary hover:underline'>
+          <Link to='/auth/sign-in' className='text-primary underline underline-offset-4'>
             Sign in
-          </a>
+          </Link>
         </p>
       </div>
     </div>
+    </>
   );
 }

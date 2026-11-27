@@ -1,5 +1,4 @@
 import { Outlet } from 'react-router-dom';
-import { Toaster } from './components/ui/sonner';
 import Header from './components/custom/Header';
 
 export default function App() {
@@ -7,7 +6,6 @@ export default function App() {
     <>
       <Header />
       <Outlet />
-      <Toaster />
     </>
   );
 }

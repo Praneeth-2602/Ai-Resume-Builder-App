@@ -5,7 +5,7 @@ import Experience from './forms/Experience';
 import Education from './forms/Education';
 import Skills from './forms/Skills';
 import ThemeColor from './ThemeColor';
-import AgentsPanel from './AgentsPanel';
+import AiAgentPanel from './AiAgentPanel';
 import { Button } from '@/components/ui/button';
 
 const sections = [
@@ -48,7 +48,7 @@ export default function FormSection() {
       {active === 3 && <Experience />}
       {active === 4 && <Education />}
       {active === 5 && <Skills />}
-      {active === 6 && <AgentsPanel />}
+      {active === 6 && <AiAgentPanel />}
       <div className='flex justify-between'>
         <Button type='button' variant='ghost' disabled={active === 1} onClick={() => setActive((value) => value - 1)}>
           Previous

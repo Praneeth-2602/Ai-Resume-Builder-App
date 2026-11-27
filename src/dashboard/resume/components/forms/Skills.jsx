@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ResumeInfoContext } from '@/context/ResumeInfoContext';
 import { LoaderCircle } from 'lucide-react';
-import React, { useContext, useState, useEffect } from 'react';
+import React, { useContext, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import GlobalApi from '@/service/GlobalApi';
 import { skillsToBackend } from '@/lib/resumeTransforms';
@@ -15,13 +15,12 @@ const blankEntry = () => ({ name: '', rating: 0 });
 export default function Skills() {
   const { resumeInfo, setResumeInfo } = useContext(ResumeInfoContext);
   const { resumeId } = useParams();
-  const [entries, setEntries] = useState([blankEntry()]);
+  const [entries, setEntries] = useState(() => {
+    const list = resumeInfo?.skills || [];
+    return list.length ? list : [blankEntry()];
+  });
   const [deletedIds, setDeletedIds] = useState([]);
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (resumeInfo?.skills) setEntries(resumeInfo.skills);
-  }, [resumeInfo]);
 
   const handleChange = (index, field, value) => {
     const next = entries.slice();
@@ -34,35 +33,33 @@ export default function Skills() {
   const removeEntry = (index) => {
     const entry = entries[index];
     const next = entries.filter((_, i) => i !== index);
-    setEntries(next);
-    if (entry && entry.id) setDeletedIds([...deletedIds, entry.id]);
-    if (next.length === 0) setEntries([blankEntry()]);
+    setEntries(next.length ? next : [blankEntry()]);
+    if (entry?.id) setDeletedIds([...deletedIds, entry.id]);
   };
 
   const onSave = async () => {
     setLoading(true);
     try {
       await Promise.all(deletedIds.map((id) => GlobalApi.DeleteSkill(id)));
+      const saved = [];
       for (const entry of entries) {
+        if (!entry.id && !entry.name?.trim()) continue;
         const payload = skillsToBackend([entry])[0];
         if (entry.id) {
           await GlobalApi.UpdateSkill(entry.id, payload);
+          saved.push(entry);
         } else {
           const resp = await GlobalApi.CreateSkill(resumeId, payload);
           const created = resp.data.skills || resp.data;
-          const idx = entries.findIndex((e) => !e.id && e.name === entry.name);
-          if (idx !== -1) {
-            const updated = entries.slice();
-            updated[idx] = { ...updated[idx], id: created.id };
-            setEntries(updated);
-          }
+          saved.push({ ...entry, id: created.id });
         }
       }
-      setResumeInfo({ ...resumeInfo, skills: entries });
+      setResumeInfo((prev) => ({ ...prev, skills: saved }));
+      setEntries(saved.length ? saved : [blankEntry()]);
       setDeletedIds([]);
       toast('Skills saved');
     } catch (err) {
-      toast('Failed to save skills');
+      toast(err.response?.data?.error || err.message || 'Failed to save skills');
     } finally {
       setLoading(false);
     }
@@ -77,7 +74,7 @@ export default function Skills() {
           <div key={entry.id ?? index} className='flex justify-between items-center border p-3 my-2 rounded-lg'>
             <Input
               className='w-full max-w-[200px]'
-              defaultValue={entry.name}
+              value={entry.name || ''}
               onChange={(e) => handleChange(index, 'name', e.target.value)}
             />
             <Rating
@@ -92,8 +89,8 @@ export default function Skills() {
       <div className='flex justify-between mt-6'>
         <div className='flex gap-2'>
           <Button variant='outline' onClick={addEntry} className='text-primary'>+ Add skill</Button>
-          <Button variant='outline' onClick={() => setEntries(entries.slice(0, -1))} className='text-primary' disabled={entries.length <= 1}>
-            &ndash; Remove last
+          <Button variant='outline' type='button' onClick={() => removeEntry(entries.length - 1)} className='text-primary' disabled={entries.length === 0}>
+            Remove last
           </Button>
         </div>
         <Button onClick={onSave} disabled={loading}>

@@ -1,13 +1,15 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/auth/authContext';
-import { useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import Header from '@/components/custom/Header';
 import React, { useState } from 'react';
 import { toast } from 'sonner';
 
 export default function SignInPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -18,7 +20,7 @@ export default function SignInPage() {
     try {
       await login(email, password);
       toast('Welcome back');
-      navigate('/dashboard');
+      navigate(location.state?.from?.pathname || '/dashboard');
     } catch (err) {
       toast(err.message || 'Login failed');
     } finally {
@@ -27,7 +29,9 @@ export default function SignInPage() {
   };
 
   return (
-    <div className='flex min-h-[calc(100vh-64px)] items-center justify-center bg-secondary px-4'>
+    <>
+    <Header />
+    <div className='flex min-h-[calc(100vh-64px)] items-center justify-center bg-background px-4'>
       <div className='w-full max-w-md space-y-6'>
         <div>
           <h1 className='font-serif font-bold text-3xl text-foreground'>Sign in</h1>
@@ -60,11 +64,12 @@ export default function SignInPage() {
         </form>
         <p className='text-sm text-muted-foreground text-center'>
           Don't have an account?{' '}
-          <a href='/auth/sign-up' className='text-primary hover:underline'>
+          <Link to='/auth/sign-up' className='text-primary underline underline-offset-4'>
             Create one
-          </a>
+          </Link>
         </p>
       </div>
     </div>
+    </>
   );
 }

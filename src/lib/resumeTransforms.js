@@ -33,7 +33,7 @@ export const fromBackend = (resume) => ({
   documentId: resume.document_id,
   summary: resume.summary,
   themeColor: resume.theme_color,
-  templateId: resume.template_id,
+  templateId: Number(resume.template_id) || 1,
   Experience: (resume.experience || []).map(fromBackendExperience),
   Education: (resume.education || []).map(fromBackendEducation),
   skills: (resume.skills || []).map(fromBackendSkill),
@@ -47,7 +47,7 @@ const fromBackendExperience = (e) => ({
   state: e.state,
   startDate: e.start_date,
   endDate: e.end_date,
-  currentlyWorking: e.currently_working,
+  currentlyWorking: e.currently_working === true || e.currently_working === 'true' || e.currently_working === 't',
   workSummery: e.work_summary,
 });
 
@@ -64,7 +64,7 @@ const fromBackendEducation = (e) => ({
 const fromBackendSkill = (s) => ({
   id: s.id,
   name: s.name,
-  rating: s.rating,
+  rating: Number(s.rating) || 0,
 });
 
 // Convert UI camelCase component arrays to snake_case for the backend.

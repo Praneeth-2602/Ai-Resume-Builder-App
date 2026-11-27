@@ -16,9 +16,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { MoreVertical } from 'lucide-react';
+import { plainText } from '@/lib/resumeDisplay';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -55,7 +54,7 @@ export default function Dashboard() {
         user_name: user?.name,
         first_name: user?.name?.split(' ')[0] || '',
         last_name: user?.name?.split(' ').slice(1).join(' ') || '',
-        theme_color: '#B45309',
+        theme_color: '#1F6F68',
         template_id: 1,
       });
       const created = resp.data.resume || resp.data;
@@ -73,8 +72,8 @@ export default function Dashboard() {
     <div className='px-6 py-8 md:px-12'>
       <div className='flex items-center justify-between mb-8'>
         <div>
-          <h1 className='font-serif font-bold text-3xl text-foreground'>My resumes</h1>
-          <p className='text-muted-foreground'>Create and edit your resumes.</p>
+          <h1 className='font-serif text-4xl text-foreground'>{user?.name || 'My resumes'}</h1>
+          <p className='text-muted-foreground'>Create a resume, then review, tailor, or enhance it.</p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
@@ -103,8 +102,10 @@ export default function Dashboard() {
       {loading ? (
         <div className='h-64 flex items-center justify-center'>Loading…</div>
       ) : resumes.length === 0 ? (
-        <div className='flex flex-col items-center justify-center h-64 text-muted-foreground'>
-          No resumes yet. Create your first one.
+        <div className='border border-dashed border-border px-6 py-16 text-center'>
+          <h2 className='font-serif text-3xl'>No resumes yet</h2>
+          <p className='mx-auto mt-2 max-w-sm text-muted-foreground'>Start with a title. You can fill the rest in the editor.</p>
+          <Button className='mt-6' type='button' onClick={() => setOpen(true)}>New resume</Button>
         </div>
       ) : (
         <div className='grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4'>
@@ -129,7 +130,7 @@ function ResumeCard({ resume, onRefresh }) {
       toast('Resume deleted');
       onRefresh();
     } catch (err) {
-      toast('Failed to delete');
+      toast(err.response?.data?.error || err.message || 'Failed to delete');
     } finally {
       setDeleting(false);
       setOpenDelete(false);
@@ -141,11 +142,6 @@ function ResumeCard({ resume, onRefresh }) {
       <div className='flex items-center justify-between mb-3'>
         <h2 className='font-serif font-bold text-lg text-foreground'>{resume.title}</h2>
         <AlertDialog open={openDelete} onOpenChange={setOpenDelete}>
-          <AlertDialogTrigger asChild>
-            <button className='rounded p-2 hover:bg-muted text-muted-foreground'>
-              <MoreVertical className='h-4 w-4' />
-            </button>
-          </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Delete resume?</AlertDialogTitle>
@@ -160,16 +156,13 @@ function ResumeCard({ resume, onRefresh }) {
           </AlertDialogContent>
         </AlertDialog>
       </div>
-      <p className='text-sm text-muted-foreground mb-4'>
-        {resume.summary || 'No summary yet.'}
+      <p className='mb-4 line-clamp-3 text-sm text-muted-foreground'>
+        {plainText(resume.summary) || 'No summary yet.'}
       </p>
-      <div className='flex sm:flex-col gap-2'>
-        <Link to={`/dashboard/resume/${resume.id}/edit`}>
-          <Button variant='outline' className='w-full sm:w-auto'>Edit</Button>
-        </Link>
-        <Link to={`/my-resume/${resume.id}/view`}>
-          <Button variant='ghost' size='sm' className='w-full sm:w-auto'>View</Button>
-        </Link>
+      <div className='flex flex-wrap gap-2'>
+        <Button asChild size='sm'><Link to={`/dashboard/resume/${resume.id}/edit`}>Edit</Link></Button>
+        <Button asChild size='sm' variant='outline'><Link to={`/my-resume/${resume.id}/view`}>View</Link></Button>
+        <Button size='sm' variant='ghost' type='button' onClick={() => setOpenDelete(true)}>Delete</Button>
       </div>
     </div>
   );

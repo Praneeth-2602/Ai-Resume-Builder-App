@@ -13,7 +13,7 @@ import { toast } from 'sonner';
 
 export default function ThemeColor() {
   const colors = [
-    '#B45309', '#0B1D3A', '#0EA5E9', '#7C3AED', '#BE185D',
+    '#1F6F68', '#1B2421', '#0EA5E9', '#7C3AED', '#BE185D',
     '#047857', '#D97706', '#4338CA', '#DB2777', '#0F766E',
   ];
 
@@ -23,7 +23,7 @@ export default function ThemeColor() {
 
   const onColorSelect = (color) => {
     setSelectedColor(color);
-    setResumeInfo({ ...resumeInfo, themeColor: color });
+    setResumeInfo((prev) => ({ ...prev, themeColor: color }));
     GlobalApi.UpdateResumeDetail(resumeId, { theme_color: color })
       .then(() => toast('Theme updated'))
       .catch(() => toast('Failed to update theme'));
@@ -40,10 +40,13 @@ export default function ThemeColor() {
         <h2 className='mb-2 text-sm font-bold text-foreground'>Theme color</h2>
         <div className='grid grid-cols-5 gap-2'>
           {colors.map((color) => (
-            <div
+            <button
               key={color}
+              type='button'
+              aria-label={`Use color ${color}`}
+              aria-pressed={selectedColor === color}
               onClick={() => onColorSelect(color)}
-              className={`h-6 w-6 rounded-full cursor-pointer border ${selectedColor === color ? 'border-2 border-black' : 'border-transparent'} hover:border-black/30`}
+              className={`h-6 w-6 rounded-full border ${selectedColor === color ? 'border-2 border-foreground' : 'border-transparent'}`}
               style={{ background: color }}
             />
           ))}

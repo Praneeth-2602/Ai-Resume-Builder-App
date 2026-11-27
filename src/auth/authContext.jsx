@@ -13,8 +13,18 @@ export function AuthProvider({ children }) {
     let mounted = true;
     if (token && !user) {
       fetch(`${API_BASE}/auth/me`, { headers: { Authorization: `Bearer ${token}` } })
-        .then((r) => r.json())
-        .then((data) => { if (mounted && data.user) setUser(data.user); })
+        .then(async (response) => {
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            localStorage.removeItem('resume_builder_token');
+            if (mounted) {
+              setToken(null);
+              setUser(null);
+            }
+            return;
+          }
+          if (mounted && data.user) setUser(data.user);
+        })
         .catch(() => {})
         .finally(() => { if (mounted) setLoading(false); });
     } else {

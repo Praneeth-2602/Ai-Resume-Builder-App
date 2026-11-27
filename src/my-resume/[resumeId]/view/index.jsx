@@ -3,17 +3,16 @@ import { Button } from '@/components/ui/button';
 import { ResumeInfoContext } from '@/context/ResumeInfoContext';
 import ResumePreview from '@/dashboard/resume/components/ResumePreview';
 import React, { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import GlobalApi from '@/service/GlobalApi';
 import { fromBackend } from '@/lib/resumeTransforms';
 import { RWebShare } from 'react-web-share';
-import { toast } from 'sonner';
 
 export default function ViewResume() {
   const { resumeId } = useParams();
   const [resumeInfo, setResumeInfo] = useState(null);
   const [loading, setLoading] = useState(true);
-  const baseUrl = import.meta.env.VITE_API_BASE_URL || window.location.origin;
+  const [error, setError] = useState('');
 
   useEffect(() => {
     GlobalApi.GetResumeById(resumeId)
@@ -21,13 +20,23 @@ export default function ViewResume() {
         const resume = resp.data.resume || resp.data;
         setResumeInfo(fromBackend(resume));
       })
-      .catch(() => toast('Failed to load resume'))
+      .catch((err) => setError(err.response?.data?.error || err.message || 'Failed to load resume'))
       .finally(() => setLoading(false));
   }, [resumeId]);
 
   const HandleDownload = () => window.print();
 
   if (loading) return <div className='p-10 text-muted-foreground'>Loading resume…</div>;
+  if (error || !resumeInfo) {
+    return (
+      <div className='mx-auto max-w-lg px-6 py-16'>
+        <Header />
+        <h1 className='mt-10 font-serif text-4xl'>This resume did not load</h1>
+        <p className='mt-3 text-muted-foreground'>{error || 'Resume not found.'}</p>
+        <Button asChild className='mt-6'><Link to='/dashboard'>Back to resumes</Link></Button>
+      </div>
+    );
+  }
 
   return (
     <ResumeInfoContext.Provider value={{ resumeInfo, setResumeInfo }}>
@@ -37,12 +46,13 @@ export default function ViewResume() {
           <h2 className='text-center text-2xl font-serif font-bold text-foreground'>Your resume is ready</h2>
           <p className='text-center text-muted-foreground'>Download or share your resume.</p>
           <div className='flex justify-center gap-3 mt-10'>
-            <Button onClick={HandleDownload}>Download (Print)</Button>
+            <Button asChild variant='outline'><Link to={`/dashboard/resume/${resumeId}/edit`}>Edit</Link></Button>
+            <Button onClick={HandleDownload}>Download</Button>
             <RWebShare
               data={{
                 text: 'Here is my resume',
-                url: `${baseUrl}/my-resume/${resumeId}/view`,
-                title: `${resumeInfo?.firstName} ${resumeInfo?.lastName} resume`,
+                url: window.location.href,
+                title: `${resumeInfo?.firstName || ''} ${resumeInfo?.lastName || ''} resume`.trim(),
               }}
             >
               <Button variant='outline'>Share</Button>

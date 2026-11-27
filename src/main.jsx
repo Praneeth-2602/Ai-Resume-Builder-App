@@ -6,6 +6,7 @@ import { RouterProvider, createBrowserRouter } from 'react-router-dom';
 import SignInPage from './auth/sign-in/index.jsx';
 import SignUpPage from './auth/sign-up/index.jsx';
 import { AuthProvider } from './auth/authContext';
+import { Toaster } from './components/ui/sonner';
 import Home from './pages/Home';
 import Dashboard from './pages/Dashboard';
 import Editor from './pages/Editor';
@@ -30,6 +31,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <AuthProvider>
       <RouterProvider router={router} />
+      <Toaster />
     </AuthProvider>
   </React.StrictMode>,
 );
