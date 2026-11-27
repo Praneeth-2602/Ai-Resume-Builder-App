@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ResumeInfoContext } from '@/context/ResumeInfoContext';
 import GlobalApi from '@/service/GlobalApi';
-import { enhanceBullets, enhanceSummary, hasAI, reviewResume, tailorToJob } from '@/service/AIModal';
+import { enhanceBullets, enhanceSummary, reviewResume, tailorToJob } from '@/service/AIModal';
 import { plainText } from '@/lib/resumeDisplay';
 import { experienceToBackend } from '@/lib/resumeTransforms';
 import { LoaderCircle } from 'lucide-react';
@@ -130,11 +130,6 @@ export default function AgentsPanel() {
       <p className='mt-2 max-w-prose text-sm text-muted-foreground leading-relaxed'>
         Each agent reads this resume and suggests a change. Nothing is saved until you use the suggestion.
       </p>
-      {!hasAI && (
-        <p className='mt-3 text-sm text-foreground'>
-          Add <span className='font-medium'>VITE_GOOGLE_AI_API_KEY</span> to run the agents.
-        </p>
-      )}
 
       <div className='mt-5 flex flex-wrap gap-x-4 gap-y-2 border-b border-border' role='tablist' aria-label='Agents'>
         {modes.map((item) => (
@@ -158,7 +153,7 @@ export default function AgentsPanel() {
           <p className='text-sm text-foreground leading-relaxed'>
             The reviewer checks contact details, thin roles, and skills that never show up in the experience.
           </p>
-          <Button type='button' onClick={runReview} disabled={loading || !hasAI}>
+          <Button type='button' onClick={runReview} disabled={loading}>
             {loading ? <LoaderCircle className='mr-2 h-4 w-4 animate-spin' /> : null}
             Review resume
           </Button>
@@ -192,7 +187,7 @@ export default function AgentsPanel() {
             placeholder='Paste the role description'
             className='min-h-36'
           />
-          <Button type='button' onClick={runTailor} disabled={loading || !hasAI}>
+          <Button type='button' onClick={runTailor} disabled={loading}>
             {loading ? <LoaderCircle className='mr-2 h-4 w-4 animate-spin' /> : null}
             Tailor summary
           </Button>
@@ -241,7 +236,7 @@ export default function AgentsPanel() {
               </option>
             ))}
           </select>
-          <Button type='button' onClick={runEnhance} disabled={loading || !hasAI}>
+          <Button type='button' onClick={runEnhance} disabled={loading}>
             {loading ? <LoaderCircle className='mr-2 h-4 w-4 animate-spin' /> : null}
             Enhance text
           </Button>

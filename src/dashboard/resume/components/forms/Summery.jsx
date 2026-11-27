@@ -4,73 +4,82 @@ import { ResumeInfoContext } from '@/context/ResumeInfoContext';
 import React, { useContext, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import GlobalApi from '@/service/GlobalApi';
-import { toBackend } from '@/lib/resumeTransforms';
+import { enhanceSummary } from '@/service/AIModal';
 import { toast } from 'sonner';
-import { Brain } from 'lucide-react';
+import { Brain, LoaderCircle } from 'lucide-react';
 
-const hasAI = Boolean(import.meta.env.VITE_GOOGLE_AI_API_KEY);
-
-export default function Summery({ enabledNext }) {
+export default function Summery() {
   const { resumeInfo, setResumeInfo } = useContext(ResumeInfoContext);
   const { resumeId } = useParams();
   const [summary, setSummary] = useState(resumeInfo?.summary || '');
+  const [options, setOptions] = useState([]);
   const [loading, setLoading] = useState(false);
 
   if (!resumeInfo) return null;
 
-  const onSave = async (e) => {
-    e.preventDefault();
+  const updateSummary = (value) => {
+    setSummary(value);
+    setResumeInfo((prev) => ({ ...prev, summary: value }));
+  };
+
+  const onSave = async (event) => {
+    event.preventDefault();
     setLoading(true);
     try {
-      setResumeInfo({ ...resumeInfo, summary });
       await GlobalApi.UpdateResumeDetail(resumeId, { summary });
-      enabledNext(true);
       toast('Summary saved');
     } catch (err) {
-      toast('Failed to save summary');
+      toast(err.response?.data?.error || err.message || 'Failed to save summary');
     } finally {
       setLoading(false);
     }
   };
 
   const generateFromAI = async () => {
-    if (!hasAI) {
-      toast('AI summary requires a Google AI API key');
-      return;
-    }
     setLoading(true);
     try {
-      const { AIChatSession } = await import('@/service/AIModal');
-      const PROMPT = `Job Title: ${resumeInfo.jobTitle}. Give me 3 short professional resume summaries (mid level and fresher) as a JSON array with summary and experience_level fields.`;
-      const result = await AIChatSession.sendMessage(PROMPT);
-      const list = JSON.parse(result.response.text());
-      const first = list?.[0]?.summary;
-      if (first) setSummary(first);
+      const list = await enhanceSummary(resumeInfo.jobTitle, summary);
+      const usable = list.filter((item) => item?.summary);
+      if (!usable.length) throw new Error('The enhancer did not return a summary');
+      setOptions(usable);
     } catch (err) {
-      toast('AI generation failed');
+      toast(err.message || 'Could not draft a summary');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className='p-5 shadow-lg rounded-lg border-t-4 border-primary mt-10'>
-      <h2 className='font-serif font-bold text-lg text-foreground mb-1'>Summary</h2>
-      <p className='text-muted-foreground text-sm mb-6'>A short professional summary for your job title.</p>
-      <form onSubmit={onSave} className='mt-4'>
-        <div className='flex justify-between items-end mb-4'>
-          <label className='text-sm text-foreground'>Add summary</label>
-          {hasAI && (
-            <Button variant='outline' onClick={generateFromAI} type='button' size='sm' className='border-primary text-primary flex gap-2' disabled={loading}>
-              <Brain className='h-4 w-4' /> Generate from AI
-            </Button>
-          )}
-        </div>
-        <Textarea className='mt-4' required value={summary} onChange={(e) => setSummary(e.target.value)} />
-        <div className='mt-4 flex justify-end'>
-          <Button type='submit' disabled={loading}>
-            {loading ? 'Saving…' : 'Save'}
+    <div className='border border-border bg-card p-5'>
+      <h2 className='font-serif text-2xl'>Summary</h2>
+      <p className='mt-1 text-sm text-muted-foreground'>A short account of the work you want this resume to be about.</p>
+      <form onSubmit={onSave} className='mt-5'>
+        <div className='mb-3 flex items-end justify-between gap-3'>
+          <label className='text-sm' htmlFor='summary'>Summary</label>
+          <Button variant='outline' onClick={generateFromAI} type='button' size='sm' disabled={loading}>
+            {loading ? <LoaderCircle className='h-4 w-4 animate-spin' /> : <Brain className='h-4 w-4' />}
+            Draft options
           </Button>
+        </div>
+        <Textarea id='summary' required value={summary} onChange={(event) => updateSummary(event.target.value)} />
+        {options.length > 0 && (
+          <div className='mt-4 space-y-2'>
+            <p className='text-sm text-muted-foreground'>Choose a draft. Delete anything you did not do.</p>
+            {options.map((option) => (
+              <button
+                key={option.summary}
+                type='button'
+                className='block w-full border border-border p-3 text-left text-sm leading-relaxed hover:border-primary'
+                onClick={() => updateSummary(option.summary)}
+              >
+                {option.level ? <span className='mb-1 block text-muted-foreground'>{option.level}</span> : null}
+                {option.summary}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className='mt-4 flex justify-end'>
+          <Button type='submit' disabled={loading}>{loading ? 'Saving…' : 'Save'}</Button>
         </div>
       </form>
     </div>
